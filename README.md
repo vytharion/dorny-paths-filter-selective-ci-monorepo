@@ -11,7 +11,7 @@ A three-runtime polyglot monorepo (Rust + TypeScript + Python) wired to GitHub A
 3. A selective CI workflow using `dorny/paths-filter@v3` that computes per-language change flags in a fast `filter` job, then gates each build job on the corresponding flag.
 4. The `fetch-depth: 2` correction that keeps `paths-filter` accurate on `pull_request` events, where `actions/checkout` defaults to a shallow single commit.
 5. A docs-only escape hatch: markdown changes in `docs/**` skip all three builds entirely.
-6. A pull-request base override that makes the filter compare against the merge target, not the last pushed commit.
+6. An aggregate `ci-passed` job so GitHub branch protection can require a single required check even when the language jobs are conditionally skipped.
 
 ## Tech stack
 
@@ -46,6 +46,39 @@ cd services/py-worker && uv sync && uv run pytest -q && cd ../..
 ```
 
 Expected output: `cargo test` prints `test result: ok. 1 passed`, `bun test` reports 1 pass, `pytest` reports 1 pass. When any of them fail on your machine, the toolchain install is the culprit — the code itself is 20-line placeholders.
+
+## Commit walkthrough
+
+Step through the lessons chronologically. Each commit leaves the tree in a runnable state; the CI-config commits are pure workflow changes that GitHub replays on the next push.
+
+| Step | Commit | Description |
+|---|---|---|
+| 0 | [`b6908e3`](https://github.com/vytharion/dorny-paths-filter-selective-ci-monorepo/commit/b6908e3) | Project scaffold: README + `.gitignore`. |
+| 1 | [`ab2bbb7`](https://github.com/vytharion/dorny-paths-filter-selective-ci-monorepo/commit/ab2bbb7) | Rust + TypeScript + Python service skeletons under `services/`. |
+| 2 | [`828d22b`](https://github.com/vytharion/dorny-paths-filter-selective-ci-monorepo/commit/828d22b) | Naive CI: three jobs, all always run. |
+| 3 | [`5004d7c`](https://github.com/vytharion/dorny-paths-filter-selective-ci-monorepo/commit/5004d7c) | Adopt `dorny/paths-filter@v3` with `fetch-depth: 2` and per-language filters. |
+| 4 | [`4b6104a`](https://github.com/vytharion/dorny-paths-filter-selective-ci-monorepo/commit/4b6104a) | Add docs-only skip and `pull_request` base override. |
+| 5 | [`d7f05a7`](https://github.com/vytharion/dorny-paths-filter-selective-ci-monorepo/commit/d7f05a7) | Add `ci-passed` aggregator for branch-protection compatibility. |
+
+To replay a specific step:
+
+```bash
+git checkout <step-sha>
+cat .github/workflows/ci.yml
+```
+
+## Repo layout
+
+```
+services/
+  rust-daemon/     — cargo binary crate; adds and tests one helper fn
+  ts-web/          — bun + TypeScript package; unit test with bun:test
+  py-worker/       — python package under uv; single pytest
+.github/
+  workflows/
+    ci.yml         — the file that changes each commit
+docs/               — reserved for markdown-only changes (exercises the docs_only skip)
+```
 
 ## License
 
