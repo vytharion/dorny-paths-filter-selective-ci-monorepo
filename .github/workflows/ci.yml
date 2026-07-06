@@ -12,6 +12,7 @@ jobs:
       rust: ${{ steps.changes.outputs.rust }}
       typescript: ${{ steps.changes.outputs.typescript }}
       python: ${{ steps.changes.outputs.python }}
+      docs_only: ${{ steps.changes.outputs.docs_only }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -19,6 +20,7 @@ jobs:
       - id: changes
         uses: dorny/paths-filter@v3
         with:
+          base: ${{ github.event.pull_request.base.ref || github.ref }}
           filters: |
             rust:
               - 'services/rust-daemon/**'
@@ -29,10 +31,13 @@ jobs:
             python:
               - 'services/py-worker/**'
               - '.github/workflows/ci.yml'
+            docs_only:
+              - added|modified: 'docs/**'
+              - added|modified: '**/*.md'
 
   rust:
     needs: filter
-    if: needs.filter.outputs.rust == 'true'
+    if: needs.filter.outputs.rust == 'true' && needs.filter.outputs.docs_only != 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -43,7 +48,7 @@ jobs:
 
   typescript:
     needs: filter
-    if: needs.filter.outputs.typescript == 'true'
+    if: needs.filter.outputs.typescript == 'true' && needs.filter.outputs.docs_only != 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -56,7 +61,7 @@ jobs:
 
   python:
     needs: filter
-    if: needs.filter.outputs.python == 'true'
+    if: needs.filter.outputs.python == 'true' && needs.filter.outputs.docs_only != 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
