@@ -71,3 +71,15 @@ jobs:
         run: |
           uv sync
           uv run pytest -q
+
+  ci-passed:
+    needs: [filter, rust, typescript, python]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - name: verify no upstream failures
+        run: |
+          if [ "${{ contains(needs.*.result, 'failure') }}" = "true" ]; then
+            echo "one or more required jobs failed"
+            exit 1
+          fi
