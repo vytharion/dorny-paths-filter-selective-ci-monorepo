@@ -6,7 +6,33 @@ on:
   pull_request:
 
 jobs:
+  filter:
+    runs-on: ubuntu-latest
+    outputs:
+      rust: ${{ steps.changes.outputs.rust }}
+      typescript: ${{ steps.changes.outputs.typescript }}
+      python: ${{ steps.changes.outputs.python }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+      - id: changes
+        uses: dorny/paths-filter@v3
+        with:
+          filters: |
+            rust:
+              - 'services/rust-daemon/**'
+              - '.github/workflows/ci.yml'
+            typescript:
+              - 'services/ts-web/**'
+              - '.github/workflows/ci.yml'
+            python:
+              - 'services/py-worker/**'
+              - '.github/workflows/ci.yml'
+
   rust:
+    needs: filter
+    if: needs.filter.outputs.rust == 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -16,6 +42,8 @@ jobs:
         run: cargo test --release
 
   typescript:
+    needs: filter
+    if: needs.filter.outputs.typescript == 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -27,6 +55,8 @@ jobs:
           bun test
 
   python:
+    needs: filter
+    if: needs.filter.outputs.python == 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
